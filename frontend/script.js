@@ -43,14 +43,12 @@ async function callGemini(p) {
 
     for (const m of MODELS) {
         try {
-            const res = await fetch(
-                "https://googleapis.com" + m + ":generateContent?key=" + API_KEY,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ contents: contents })
-                }
-            );
+            const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(API_KEY.trim());
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: contents })
+            });
 
             const data = await res.json();
 
@@ -113,21 +111,19 @@ async function askVision(base64, mime, q) {
 
     for (const m of MODELS) {
         try {
-            const res = await fetch(
-                "https://googleapis.com" + m + ":generateContent?key=" + API_KEY,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{
-                            parts: [
-                                { text: q },
-                                { inline_data: { mime_type: mime, data: base64 } }
-                            ]
-                        }]
-                    })
-                }
-            );
+            const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(API_KEY.trim());
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: q },
+                            { inline_data: { mime_type: mime, data: base64 } }
+                        ]
+                    }]
+                })
+            });
 
             const data = await res.json();
 
@@ -220,71 +216,4 @@ function add(t, w) {
     d.innerText = t;
     chat.appendChild(d);
     chat.scrollTop = chat.scrollHeight;
-}
-
-
-// ===== 3. TOOLS (THE HANDS) — 15 TOOLS =====
-async function handleTools(text) {
-    const t = text.toLowerCase();
-
-    // 1. Time
-    if (/\btime\b/.test(t) || t.includes('టైమ్') || t.includes('సమయం')) {
-        return 'The time is ' + new Date().toLocaleTimeString() + ', Boss.';
-    }
-
-    // 2. Weather
-    if (t.includes('weather') || t.includes('వాతావరణం')) {
-        return await new Promise(res => {
-            navigator.geolocation.getCurrentPosition(async p => {
-                try {
-                    const url = `https://open-meteo.com{p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true`;
-                    const r = await fetch(url);
-                    const d = await r.json();
-                    res(`It is ${d.current_weather.temperature} degrees Celsius now, Boss.`);
-                } catch (e) {
-                    res('Weather service error, Boss.');
-                }
-            }, () => res('I need location permission for weather, Boss.'));
-        });
-    }
-
-    // 3. Timer
-    const m = t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i);
-    if ((t.includes('timer') || t.includes('టైమర్')) && m) {
-        const amount = parseInt(m[1]);
-        const unit = m[2].toLowerCase();
-        const factor = /^(hours?|hrs?|h)/.test(unit)
-            ? 3600000
-            : /^(seconds?|secs?|s)/.test(unit)
-                ? 1000
-                : 60000;
-        const duration = amount * factor;
-
-        setTimeout(() => speak(`టైమర్ పూర్తయింది! ${amount} ${unit} అయ్యాయి.`), duration);
-        return `Timer set for ${amount} ${unit}.`;
-    }
-
-    // 4. Translate
-    if (t.includes('translate')) {
-        const q = text.replace(/translate (this )?/i, '').trim() || 'hello';
-        try {
-            const url = 'https://translated.net' + encodeURIComponent(q) + '&langpair=en|te';
-            const r = await fetch(url);
-            const d = await r.json();
-            return 'In Telugu: ' + d.responseData.translatedText;
-        } catch (e) {
-            return 'Translate error, Boss.';
-        }
-    }
-
-    // 5. YouTube Play
-    if (t.includes('play ') || t.includes('youtube ')) {
-        const q = text.replace(/play |youtube (search )?/i, '').trim();
-        if (q) {
-            window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
-            return 'Searching YouTube for ' + q + ', Boss.';
-        }
-    }
-
-    return null; // Tool match కాకపోతే Gemini Brain కి వెళ్తుంది
 }
