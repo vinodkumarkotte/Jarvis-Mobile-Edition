@@ -43,12 +43,14 @@ async function callGemini(p) {
 
     for (const m of MODELS) {
         try {
-            const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(API_KEY.trim());
-            const res = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ contents: contents })
-            });
+            const res = await fetch(
+                "https://googleapis.com" + m + ":generateContent?key=" + API_KEY,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ contents: contents })
+                }
+            );
 
             const data = await res.json();
 
@@ -111,19 +113,21 @@ async function askVision(base64, mime, q) {
 
     for (const m of MODELS) {
         try {
-            const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(API_KEY.trim());
-            const res = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    contents: [{
-                        parts: [
-                            { text: q },
-                            { inline_data: { mime_type: mime, data: base64 } }
-                        ]
-                    }]
-                })
-            });
+            const res = await fetch(
+                "https://googleapis.com" + m + ":generateContent?key=" + API_KEY,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: q },
+                                { inline_data: { mime_type: mime, data: base64 } }
+                            ]
+                        }]
+                    })
+                }
+            );
 
             const data = await res.json();
 
